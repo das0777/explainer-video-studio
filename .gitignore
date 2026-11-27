@@ -8,3 +8,7 @@ projects/*/audio/raw/
 projects/*/audio/processed/
 projects/*/audio/voice.wav
 projects/*/timings.json
+
+# real topic projects stay local/yours — only the smoketest validation
+# fixture ships with the public skill
+projects/geoeconomics/

@@ -1,19 +1,25 @@
 /* steel-blue-quant — design tokens for the explainer-video engine.
    Swap this file (or add a sibling) to change the whole video's look;
-   film.html and the scene templates reference these vars only. */
+   film.html and the scene templates reference these vars only.
+
+   INTERIM pass: a visibly metallic blue (brushed-steel highlight bands +
+   a clearly blue, not near-black, background). Will be recalibrated once
+   real reference photos are supplied — treat these hex values as a
+   placeholder, not final. */
 :root {
-  --bg-0: #0b1220;
-  --bg-1: #0f1b2e;
-  --bg-2: #142338;
-  --steel: #2a3f5f;
-  --steel-light: #3d5a80;
-  --ink: #f4f7fb;
-  --ink-dim: #a9b8cc;
-  --mint: #4fe3b0;
-  --mint-dim: rgba(79, 227, 176, 0.35);
+  --bg-0: #0e2338;
+  --bg-1: #1b3f60;
+  --bg-2: #2f6089;
+  --steel: #3d6690;
+  --steel-light: #86b7da;
+  --sheen: rgba(185, 220, 245, 0.16);
+  --ink: #f6f9fc;
+  --ink-dim: #b9cddd;
+  --accent: #52c6f2;
+  --accent-dim: rgba(82, 198, 242, 0.3);
   --gold: #e3b24f;
-  --critical: #e36b5a;
-  --hairline: rgba(255, 255, 255, 0.12);
+  --critical: #ef6b5e;
+  --hairline: rgba(255, 255, 255, 0.16);
   --font-display: 'Inter Tight', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
   --font-hand: 'Caveat', cursive;
