@@ -1,0 +1,13 @@
+{
+  "name": "explainer-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Topic + research material -> LinkedIn post + code-built explainer video (narration, music, HTML/CSS frames, headless-Chrome capture).",
+  "scripts": {
+    "test": "echo \"no tests\" && exit 0"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "puppeteer-core": "^25.19.0"
+  }
+}

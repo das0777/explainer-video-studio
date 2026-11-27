@@ -1,0 +1,29 @@
+{
+  "title": "Smoke Test",
+  "slug": "smoketest",
+  "style": "steel-blue-quant",
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "atempo": 1.0,
+  "voice_settings": { "stability": 0.6, "similarity": 0.75, "style": 0.1 },
+  "music": { "chords": ["Dm", "Bb", "F", "C"], "chordDur": 4.8 },
+  "scenes": [
+    {
+      "id": "hook",
+      "template": "title",
+      "narration": "This is a pipeline smoke test, not the real video.",
+      "content": { "eyebrow": "ENGINE CHECK", "headline": "Pipeline Smoke Test", "sub": "Narration, music, and capture, end to end." }
+    },
+    {
+      "id": "stat",
+      "template": "bigStat",
+      "narration": "If you can see a number count up right here, the engine works.",
+      "content": { "eyebrow": "PROOF", "value": 42, "decimals": 0, "suffix": "%", "caption": "A number that means nothing, counting up correctly." }
+    },
+    {
+      "id": "close",
+      "template": "closing",
+      "narration": "Engine validated. Ready for the real content.",
+      "content": { "headline": "Smoke test complete.", "question": "Next: the real script.", "tag": "explainer-video-studio" }
+    }
+  ]
+}

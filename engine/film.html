@@ -1,0 +1,313 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>film</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link id="style-link" rel="stylesheet" href="../styles/steel-blue-quant.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; overflow: hidden; }
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    background: radial-gradient(120% 90% at 50% -10%, var(--bg-2), var(--bg-0) 60%);
+    font-family: var(--font-display);
+    color: var(--ink);
+    transform-origin: top left;
+  }
+  body.preview #stage { transform: scale(0.35); }
+  .scene {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    justify-content: center;
+    padding: 120px 72px;
+    gap: 36px;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 28px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--mint);
+  }
+  .headline {
+    font-weight: 800; font-size: 76px; line-height: 1.08; letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .sub { font-size: 36px; color: var(--ink-dim); line-height: 1.4; max-width: 880px; }
+  .big-number {
+    font-weight: 800; font-size: 160px; line-height: 1; letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--mint);
+  }
+  .table-wrap { width: 100%; border-top: 2px solid var(--hairline); }
+  .trow {
+    display: grid; grid-template-columns: 2.2fr 1fr 1fr;
+    gap: 24px; padding: 28px 0; border-bottom: 1px solid var(--hairline);
+    font-size: 32px; align-items: baseline;
+  }
+  .trow .label { color: var(--ink-dim); font-weight: 500; }
+  .trow .val { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .trow .val.accent { color: var(--mint); }
+  .list-row {
+    display: flex; gap: 24px; align-items: flex-start; font-size: 40px; line-height: 1.35;
+  }
+  .list-row .bullet { color: var(--mint); font-size: 40px; line-height: 1; }
+  .quote {
+    font-size: 54px; line-height: 1.3; font-weight: 700; font-style: normal;
+    border-left: 6px solid var(--mint); padding-left: 40px;
+  }
+  .tag {
+    display: inline-block; padding: 10px 24px; border-radius: 999px;
+    border: 1px solid var(--mint-dim); color: var(--mint);
+    font-family: var(--font-mono); font-size: 26px; width: fit-content;
+  }
+  .closing-q { font-family: var(--font-hand); font-size: 72px; color: var(--gold); line-height: 1.25; }
+  #caption {
+    position: absolute; left: 72px; right: 72px; bottom: 90px;
+    background: rgba(10, 16, 28, 0.72); border: 1px solid var(--hairline);
+    border-radius: 24px; padding: 28px 36px; font-size: 32px; line-height: 1.4;
+    backdrop-filter: blur(6px);
+  }
+  #progress {
+    position: absolute; left: 0; bottom: 0; height: 6px; background: var(--mint);
+    width: 0%;
+  }
+  [data-reveal] { opacity: 0; will-change: opacity, transform; }
+  #scrub {
+    position: fixed; left: 12px; bottom: 12px; z-index: 10; background: #111;
+    color: #fff; font: 12px monospace; padding: 8px; display: flex; gap: 8px; align-items: center;
+  }
+  body.capture #scrub { display: none; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <div id="scenes"></div>
+    <div id="caption" style="display:none"></div>
+    <div id="progress"></div>
+  </div>
+  <div id="scrub">
+    <input id="scrubRange" type="range" min="0" max="100" value="0" step="0.1" style="width:300px">
+    <span id="scrubLabel">0.0s</span>
+    <button id="playBtn">play</button>
+  </div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Reveal primitives. Every templated element carries data-reveal (+ optional
+// data-reveal-delay / data-reveal-dur / data-target) and is driven purely by
+// setTime(t) — no timers, no transitions, so any frame renders identically
+// on demand (required for deterministic frame-by-frame capture).
+// ---------------------------------------------------------------------------
+const EASE = t => 1 - Math.pow(1 - t, 3); // easeOutCubic
+
+function applyReveal(el, localT, dur) {
+  const p = Math.max(0, Math.min(1, localT / dur));
+  const e = EASE(p);
+  const type = el.dataset.reveal;
+  if (type === 'fade') {
+    el.style.opacity = e;
+  } else if (type === 'rise') {
+    el.style.opacity = e;
+    el.style.transform = `translateY(${(1 - e) * 28}px)`;
+  } else if (type === 'pop') {
+    const s = 0.85 + 0.15 * e;
+    el.style.opacity = e;
+    el.style.transform = `scale(${s})`;
+  } else if (type === 'wipe') {
+    el.style.opacity = 1;
+    el.style.clipPath = `inset(0 ${(1 - e) * 100}% 0 0)`;
+  } else if (type === 'count-up') {
+    el.style.opacity = p > 0 ? 1 : 0;
+    const target = parseFloat(el.dataset.target || '0');
+    const decimals = (el.dataset.decimals !== undefined) ? parseInt(el.dataset.decimals) : 0;
+    const suffix = el.dataset.suffix || '';
+    const prefix = el.dataset.prefix || '';
+    el.textContent = prefix + (target * e).toFixed(decimals) + suffix;
+  } else if (type === 'typewriter') {
+    const full = el.dataset.full || el.textContent;
+    el.dataset.full = full;
+    const n = Math.round(full.length * p);
+    el.style.opacity = p > 0 ? 1 : 0;
+    el.textContent = full.slice(0, n);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Scene template library. Each fn(container, scene) builds the DOM for one
+// scene and stamps data-reveal-delay (seconds, relative to scene start) on
+// every revealed element. Add a new template by adding a key here —
+// project.json references it by name, no engine changes needed.
+// ---------------------------------------------------------------------------
+const TEMPLATES = {
+  title(container, scene) {
+    const c = scene.content;
+    container.innerHTML = `
+      ${c.eyebrow ? `<div class="eyebrow" data-reveal="fade" data-reveal-delay="0">${c.eyebrow}</div>` : ''}
+      <div class="headline" data-reveal="rise" data-reveal-delay="0.15">${c.headline}</div>
+      ${c.sub ? `<div class="sub" data-reveal="rise" data-reveal-delay="0.5">${c.sub}</div>` : ''}
+    `;
+  },
+  bigStat(container, scene) {
+    const c = scene.content;
+    container.innerHTML = `
+      ${c.eyebrow ? `<div class="eyebrow" data-reveal="fade" data-reveal-delay="0">${c.eyebrow}</div>` : ''}
+      <div class="big-number" data-reveal="count-up" data-reveal-delay="0.2" data-reveal-dur="1.1"
+           data-target="${c.value}" data-decimals="${c.decimals ?? 0}"
+           data-suffix="${c.suffix ?? ''}" data-prefix="${c.prefix ?? ''}">0</div>
+      ${c.caption ? `<div class="sub" data-reveal="rise" data-reveal-delay="1.1">${c.caption}</div>` : ''}
+    `;
+  },
+  table(container, scene) {
+    const c = scene.content;
+    const rows = c.rows.map((r, i) => `
+      <div class="trow" data-reveal="rise" data-reveal-delay="${0.4 + i * 0.22}">
+        <div class="label">${r[0]}</div>
+        <div class="val">${r[1]}</div>
+        <div class="val accent">${r[2]}</div>
+      </div>`).join('');
+    container.innerHTML = `
+      ${c.headline ? `<div class="headline" style="font-size:52px" data-reveal="rise" data-reveal-delay="0">${c.headline}</div>` : ''}
+      <div class="table-wrap">${rows}</div>
+    `;
+  },
+  list(container, scene) {
+    const c = scene.content;
+    const rows = c.items.map((item, i) => `
+      <div class="list-row" data-reveal="rise" data-reveal-delay="${0.3 + i * 0.35}">
+        <span class="bullet">&rarr;</span><span>${item}</span>
+      </div>`).join('');
+    container.innerHTML = `
+      ${c.headline ? `<div class="headline" style="font-size:56px" data-reveal="rise" data-reveal-delay="0">${c.headline}</div>` : ''}
+      ${rows}
+    `;
+  },
+  quote(container, scene) {
+    const c = scene.content;
+    container.innerHTML = `
+      <div class="quote" data-reveal="rise" data-reveal-delay="0.1">${c.text}</div>
+      ${c.attribution ? `<div class="sub" data-reveal="fade" data-reveal-delay="0.9">${c.attribution}</div>` : ''}
+    `;
+  },
+  closing(container, scene) {
+    const c = scene.content;
+    container.innerHTML = `
+      ${c.headline ? `<div class="headline" data-reveal="rise" data-reveal-delay="0">${c.headline}</div>` : ''}
+      ${c.question ? `<div class="closing-q" data-reveal="rise" data-reveal-delay="0.6">${c.question}</div>` : ''}
+      ${c.tag ? `<div class="tag" data-reveal="fade" data-reveal-delay="1.2">${c.tag}</div>` : ''}
+    `;
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Boot: fetch project.json + timings.json, build scenes, expose setTime().
+// ---------------------------------------------------------------------------
+let SCENES = [];
+let TOTAL = 10;
+const scenesEl = document.getElementById('scenes');
+const captionEl = document.getElementById('caption');
+const progressEl = document.getElementById('progress');
+
+async function boot() {
+  const params = new URLSearchParams(location.search);
+  const projectDir = params.get('project') || '.';
+  const [project, timings] = await Promise.all([
+    fetch(`${projectDir}/project.json`).then(r => r.json()),
+    fetch(`${projectDir}/timings.json`).then(r => r.json()),
+  ]);
+
+  if (project.style) {
+    document.getElementById('style-link').href = `../styles/${project.style}.css`;
+  }
+
+  const byId = Object.fromEntries(timings.scenes.map(s => [s.id, s]));
+  SCENES = project.scenes.map(scene => {
+    const t = byId[scene.id];
+    if (!t) throw new Error(`no timing for scene "${scene.id}" — rerun narrate.py`);
+    return { ...scene, start: t.start, end: t.end, narration: scene.narration };
+  });
+  TOTAL = timings.totalDuration + 1.5; // small hold at the end
+
+  SCENES.forEach(scene => {
+    const container = document.createElement('div');
+    container.className = 'scene';
+    container.dataset.start = scene.start;
+    container.dataset.end = scene.end;
+    const tpl = TEMPLATES[scene.template];
+    if (!tpl) throw new Error(`unknown template "${scene.template}" for scene "${scene.id}"`);
+    tpl(container, scene);
+    scenesEl.appendChild(container);
+  });
+
+  captionEl.style.display = '';
+  window.FILM_READY = true;
+  window.TOTAL_DURATION = TOTAL;
+
+  if (params.has('capture')) {
+    document.body.classList.add('capture');
+  } else {
+    document.body.classList.add('preview');
+    initScrubber();
+  }
+  setTime(parseFloat(params.get('t') || '0'));
+}
+
+const HOLD = 0.35; // seconds a scene stays visible after its narration ends
+
+function setTime(t) {
+  for (const scene of SCENES) {
+    const container = scenesEl.children[SCENES.indexOf(scene)];
+    const active = t >= scene.start && t < scene.end + HOLD;
+    container.style.display = active ? 'flex' : 'none';
+    if (!active) continue;
+    const localBase = t - scene.start;
+    container.querySelectorAll('[data-reveal]').forEach(el => {
+      const delay = parseFloat(el.dataset.revealDelay || '0');
+      const dur = parseFloat(el.dataset.revealDur || '0.6');
+      applyReveal(el, localBase - delay, dur);
+    });
+  }
+  const current = SCENES.find(s => t >= s.start && t < s.end + HOLD);
+  captionEl.textContent = current ? current.narration : '';
+  progressEl.style.width = Math.min(100, (t / TOTAL) * 100) + '%';
+}
+window.setTime = setTime;
+
+function initScrubber() {
+  const range = document.getElementById('scrubRange');
+  const label = document.getElementById('scrubLabel');
+  const playBtn = document.getElementById('playBtn');
+  range.max = TOTAL;
+  range.addEventListener('input', () => {
+    setTime(parseFloat(range.value));
+    label.textContent = parseFloat(range.value).toFixed(1) + 's';
+  });
+  let playing = false, raf, startWall, startT;
+  playBtn.addEventListener('click', () => {
+    playing = !playing;
+    playBtn.textContent = playing ? 'pause' : 'play';
+    if (playing) {
+      startWall = performance.now();
+      startT = parseFloat(range.value);
+      const tick = () => {
+        if (!playing) return;
+        const t = startT + (performance.now() - startWall) / 1000;
+        if (t > TOTAL) { playing = false; playBtn.textContent = 'play'; return; }
+        range.value = t; label.textContent = t.toFixed(1) + 's';
+        setTime(t);
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    } else {
+      cancelAnimationFrame(raf);
+    }
+  });
+}
+
+boot().catch(e => { document.body.innerHTML = `<pre style="color:#f66;padding:40px;font-size:24px">${e.message}\n${e.stack}</pre>`; });
+</script>
+</body>
+</html>

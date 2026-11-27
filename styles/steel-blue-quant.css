@@ -1,0 +1,20 @@
+/* steel-blue-quant — design tokens for the explainer-video engine.
+   Swap this file (or add a sibling) to change the whole video's look;
+   film.html and the scene templates reference these vars only. */
+:root {
+  --bg-0: #0b1220;
+  --bg-1: #0f1b2e;
+  --bg-2: #142338;
+  --steel: #2a3f5f;
+  --steel-light: #3d5a80;
+  --ink: #f4f7fb;
+  --ink-dim: #a9b8cc;
+  --mint: #4fe3b0;
+  --mint-dim: rgba(79, 227, 176, 0.35);
+  --gold: #e3b24f;
+  --critical: #e36b5a;
+  --hairline: rgba(255, 255, 255, 0.12);
+  --font-display: 'Inter Tight', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-hand: 'Caveat', cursive;
+}

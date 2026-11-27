@@ -1,0 +1,10 @@
+node_modules/
+.env
+.DS_Store
+
+# per-project generated output — regenerable from project.json + timings.json
+projects/*/out/
+projects/*/audio/raw/
+projects/*/audio/processed/
+projects/*/audio/voice.wav
+projects/*/timings.json
